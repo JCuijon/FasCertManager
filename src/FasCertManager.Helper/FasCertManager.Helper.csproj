@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hidden helper process that calls the Citrix FAS administration API directly (no PowerShell).
+       It must be .NET Framework 4.7.2 because the Citrix FAS DLLs target .NET Framework 4.7.2 and talk to FAS over WCF. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>FasCertManager.Helper</AssemblyName>
+    <RootNamespace>FasCertManager.Helper</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Version>1.0.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>embedded</DebugType>
+    <!-- folder with the Citrix DLLs used to COMPILE against (they are not copied to the output; see tools\Build.ps1) -->
+    <FasModuleDir Condition="'$(FasModuleDir)' == ''">$(MSBuildThisFileDirectory)..\..\FasModule</FasModuleDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Citrix.Authentication.UserCredentialServices">
+      <HintPath>$(FasModuleDir)\Citrix.Authentication.UserCredentialServices.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Citrix.Authentication.UserCredentialServices.Administration">
+      <HintPath>$(FasModuleDir)\Citrix.Authentication.UserCredentialServices.Administration.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.DirectoryServices" />
+  </ItemGroup>
+
+</Project>
