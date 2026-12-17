@@ -33,6 +33,14 @@ Check(new ServerHistory(paths).Items.Count == 20, "history persisted");
 var u = UpdateChecker.Parse("{\"tag_name\":\"v1.2.0\",\"html_url\":\"https://x\",\"name\":\"R\"}", new Version(1, 0, 0));
 Check(u.IsNewer && u.Latest == new Version(1, 2, 0), "update newer");
 Check(!UpdateChecker.Parse("{\"tag_name\":\"1.0\"}", new Version(1, 0, 0)).IsNewer, "update same");
+{
+    var cur = new Version(2026, 1217, 1);
+    Check(UpdateChecker.ParseVersion("v2026.1217.2") is { } v2 && v2 > cur, "version: next build is newer");
+    Check(UpdateChecker.ParseVersion("v2027.101.1") is { } v3 && v3 > cur, "version: next year is newer");
+    Check(UpdateChecker.ParseVersion("2026.1217.1") is { } v4 && !(v4 > cur), "version: same is not newer");
+    Check(UpdateChecker.ParseVersion("v2026.1216.9") is { } v5 && !(v5 > cur), "version: older is not newer");
+    Check(cur.ToString(3) == "2026.1217.1", "version: display");
+}
 Check(!AppInfo.IsUpdateRepoConfigured() && AppInfo.IsUpdateRepoConfigured("me/repo"), "repo configured");
 
 // --- controller against the fake helper
