@@ -437,8 +437,21 @@ public sealed partial class MainWindow : Window
         }
         panel.Children.Add(details);
 
+        // bulk delete: the Delete button stays disabled until the number of certificates is typed
+        TextBox? confirmBox = null;
+        if (DeleteGuard.RequiresTypedConfirmation(sel.Count))
+        {
+            confirmBox = new TextBox { Header = $"You are about to delete {sel.Count} certificates. Type {sel.Count} to confirm.", PlaceholderText = sel.Count.ToString(), MaxLength = 6 };
+            panel.Children.Add(confirmBox);
+        }
+
         var dlg = NewDialog(heading, panel, "Delete", "Cancel");
         dlg.DefaultButton = ContentDialogButton.Close;
+        if (confirmBox != null)
+        {
+            dlg.IsPrimaryButtonEnabled = false;
+            confirmBox.TextChanged += (_, _) => dlg.IsPrimaryButtonEnabled = DeleteGuard.IsConfirmed(sel.Count, confirmBox.Text);
+        }
         var red = new SolidColorBrush(ParseColor("#DC2626"));
         dlg.Resources["AccentButtonBackground"] = red;
         dlg.Resources["AccentButtonBackgroundPointerOver"] = new SolidColorBrush(ParseColor("#B91C1C"));

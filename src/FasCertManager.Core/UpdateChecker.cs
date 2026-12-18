@@ -32,7 +32,7 @@ public sealed class UpdateChecker
     {
         if (!AppInfo.IsUpdateRepoConfigured(repo)) throw new InvalidOperationException("Update source is not configured (AppInfo.UpdateRepo = owner/repo).");
         using var resp = await _http.GetAsync($"https://api.github.com/repos/{repo}/releases/latest", ct).ConfigureAwait(false);
-        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) throw new InvalidOperationException("No releases found for " + repo);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) throw new InvalidOperationException($"No releases found for {repo}. The repository must be public and have a published (not draft or pre-release) release.");
         resp.EnsureSuccessStatusCode();
         return Parse(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false), current);
     }

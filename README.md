@@ -62,7 +62,8 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 **Delete**
 - Styled confirmation dialog listing the user, rule, server and **failover server**; *Cancel* is the default button.
 - Also deletes the certificate on the user's **failover server** (see [Failover handling](#failover-handling)).
-- Bulk delete for several selected certificates, with a per-server result summary.
+- Bulk delete for several selected certificates, with a per-server result summary. When more than **5** certificates are
+  selected, you must type the number of certificates in the dialog before the *Delete* button becomes available.
 - Refuses to run when no filter values are available, because removing certificates without filters deletes
   **all** certificates.
 

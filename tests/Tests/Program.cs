@@ -64,6 +64,11 @@ Check(del2.Deleted == 0 && del2.Failures.Count == 1, "refuses unfiltered delete"
 var bad = ctl.Connect("denied"); await ctl.RefreshAsync(bad);
 Check(bad.State == ConsoleState.Error && bad.ErrorCode == ErrorCode.AccessDenied, "access denied surfaced");
 
+// --- bulk delete guard
+Check(!DeleteGuard.RequiresTypedConfirmation(1) && !DeleteGuard.RequiresTypedConfirmation(5) && DeleteGuard.RequiresTypedConfirmation(6), "guard threshold (more than 5)");
+Check(DeleteGuard.IsConfirmed(3, "") && DeleteGuard.IsConfirmed(5, null), "guard: small delete needs no typing");
+Check(!DeleteGuard.IsConfirmed(12, "") && !DeleteGuard.IsConfirmed(12, "11") && !DeleteGuard.IsConfirmed(12, "twelve") && DeleteGuard.IsConfirmed(12, "12") && DeleteGuard.IsConfirmed(12, " 12 "), "guard: must type the exact number");
+
 // --- sorting
 {
     CertRow R(string u, string exp) => new CertRow("fas1", new CertDto { Upn = u, Expiry = exp });
