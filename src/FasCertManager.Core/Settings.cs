@@ -11,6 +11,16 @@ public sealed class AppSettings
     public bool CheckUpdatesOnStart { get; set; } = true;
     public bool KeepRunningAfterClose { get; set; } = false;
 
+    // window placement (normal, i.e. not maximized, bounds in physical pixels) and the certificate table's sort order
+    public bool HasWindowBounds { get; set; }
+    public int WindowX { get; set; }
+    public int WindowY { get; set; }
+    public int WindowWidth { get; set; }
+    public int WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; }
+    public SortColumn SortColumn { get; set; } = SortColumn.None;
+    public bool SortAscending { get; set; } = true;
+
     public static string ThemeToString(ThemeMode m) => m switch { ThemeMode.Light => "light", ThemeMode.Dark => "dark", _ => "system" };
     public static ThemeMode ThemeFromString(string? s) => s?.ToLowerInvariant() switch { "light" => ThemeMode.Light, "dark" => ThemeMode.Dark, _ => ThemeMode.System };
 
@@ -24,6 +34,18 @@ public sealed class AppSettings
             s.Theme = ThemeFromString(MiniJson.Str(d, "theme"));
             if (d.ContainsKey("checkUpdatesOnStart")) s.CheckUpdatesOnStart = MiniJson.Bool(d, "checkUpdatesOnStart", true);
             if (d.ContainsKey("keepRunningAfterClose")) s.KeepRunningAfterClose = MiniJson.Bool(d, "keepRunningAfterClose", false);
+            if (d.ContainsKey("window") && MiniJson.Obj(d, "window") is { } w && w.ContainsKey("width") && w.ContainsKey("height"))
+            {
+                s.WindowX = MiniJson.Int(w, "x"); s.WindowY = MiniJson.Int(w, "y");
+                s.WindowWidth = MiniJson.Int(w, "width"); s.WindowHeight = MiniJson.Int(w, "height");
+                s.WindowMaximized = MiniJson.Bool(w, "maximized", false);
+                s.HasWindowBounds = s.WindowWidth > 0 && s.WindowHeight > 0;
+            }
+            if (d.ContainsKey("sort") && MiniJson.Obj(d, "sort") is { } so)
+            {
+                if (Enum.TryParse<SortColumn>(MiniJson.Str(so, "column"), true, out var col)) s.SortColumn = col;
+                s.SortAscending = MiniJson.Bool(so, "ascending", true);
+            }
         }
         catch { /* unreadable settings file: use defaults */ }
         return s;
@@ -40,6 +62,9 @@ public sealed class AppSettings
                 ["checkUpdatesOnStart"] = CheckUpdatesOnStart,
                 ["keepRunningAfterClose"] = KeepRunningAfterClose,
             };
+            if (HasWindowBounds)
+                d["window"] = new Dictionary<string, object?> { ["x"] = WindowX, ["y"] = WindowY, ["width"] = WindowWidth, ["height"] = WindowHeight, ["maximized"] = WindowMaximized };
+            d["sort"] = new Dictionary<string, object?> { ["column"] = SortColumn.ToString(), ["ascending"] = SortAscending };
             File.WriteAllText(paths.SettingsFile, MiniJson.Write(d, indented: true));
         }
         catch { /* best effort */ }

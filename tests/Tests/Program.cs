@@ -64,6 +64,35 @@ Check(del2.Deleted == 0 && del2.Failures.Count == 1, "refuses unfiltered delete"
 var bad = ctl.Connect("denied"); await ctl.RefreshAsync(bad);
 Check(bad.State == ConsoleState.Error && bad.ErrorCode == ErrorCode.AccessDenied, "access denied surfaced");
 
+// --- remembered window + sort order
+{
+    var wa = new List<WinRect> { new(0, 0, 1920, 1040), new(1920, 0, 1280, 1000) };
+    Check(WindowPlacement.Fit(new WinRect(100, 80, 1180, 720), wa) == new WinRect(100, 80, 1180, 720), "placement: normal stays");
+    Check(WindowPlacement.Fit(new WinRect(2100, 50, 1000, 700), wa) == new WinRect(2100, 50, 1000, 700), "placement: second monitor stays");
+    var single = new List<WinRect> { new(0, 0, 1920, 1040) };
+    var moved = WindowPlacement.Fit(new WinRect(2100, 50, 1000, 700), single);   // monitor unplugged
+    Check(moved.X >= 0 && moved.Right <= 1920 && moved.Y >= 0 && moved.Bottom <= 1040, "placement: unplugged monitor pulled back");
+    var big = WindowPlacement.Fit(new WinRect(-500, -300, 5000, 4000), single);
+    Check(big == new WinRect(0, 0, 1920, 1040), "placement: oversized window clamped");
+    var tiny = WindowPlacement.Fit(new WinRect(10, 10, 50, 50), single);
+    Check(tiny.Width == WindowPlacement.MinWidth && tiny.Height == WindowPlacement.MinHeight, "placement: minimum size");
+
+    var sdir = Path.Combine(Path.GetTempPath(), "fascm-set-" + Guid.NewGuid().ToString("N"));
+    var sp = new AppPaths(sdir);
+    var a = new AppSettings { Theme = ThemeMode.Dark, HasWindowBounds = true, WindowX = 120, WindowY = 60, WindowWidth = 1300, WindowHeight = 800, WindowMaximized = true, SortColumn = SortColumn.Expiry, SortAscending = false };
+    a.Save(sp);
+    var b = AppSettings.Load(sp);
+    Check(b.Theme == ThemeMode.Dark && b.HasWindowBounds && b.WindowX == 120 && b.WindowY == 60 && b.WindowWidth == 1300 && b.WindowHeight == 800 && b.WindowMaximized, "settings: window roundtrip");
+    Check(b.SortColumn == SortColumn.Expiry && !b.SortAscending, "settings: sort roundtrip");
+    File.WriteAllText(sp.SettingsFile, "{\"theme\":\"light\"}");
+    var c = AppSettings.Load(sp);
+    Check(c.Theme == ThemeMode.Light && !c.HasWindowBounds && c.SortColumn == SortColumn.None && c.SortAscending, "settings: old file without window/sort loads");
+    File.WriteAllText(sp.SettingsFile, "{\"window\":{\"x\":1,\"y\":2},\"sort\":{\"column\":\"Nonsense\"}}");
+    var d = AppSettings.Load(sp);
+    Check(!d.HasWindowBounds && d.SortColumn == SortColumn.None, "settings: broken window/sort ignored");
+    try { Directory.Delete(sdir, true); } catch { }
+}
+
 // --- bulk delete guard
 Check(!DeleteGuard.RequiresTypedConfirmation(1) && !DeleteGuard.RequiresTypedConfirmation(5) && DeleteGuard.RequiresTypedConfirmation(6), "guard threshold (more than 5)");
 Check(DeleteGuard.IsConfirmed(3, "") && DeleteGuard.IsConfirmed(5, null), "guard: small delete needs no typing");

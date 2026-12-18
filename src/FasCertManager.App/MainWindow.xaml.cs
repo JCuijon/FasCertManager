@@ -61,7 +61,11 @@ public sealed partial class MainWindow : Window
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "FasCertManager.ico");
         try { AppWindow.SetIcon(iconPath); } catch { }
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 720));
+        RestoreWindowState();
+        AppWindow.Changed += OnAppWindowChanged;
         AppWindow.Closing += OnAppWindowClosing;
+        _sortColumn = _settings.SortColumn; _sortAscending = _settings.SortAscending;
+        UpdateSortArrows();
 
         _tray = new TrayIcon(_hwnd, iconPath, AppInfo.Name);
         _tray.SetMenu(new[] {
@@ -179,6 +183,7 @@ public sealed partial class MainWindow : Window
         if (_sortColumn != col) { _sortColumn = col; _sortAscending = true; }
         else if (_sortAscending) _sortAscending = false;
         else _sortColumn = SortColumn.None;
+        _settings.SortColumn = _sortColumn; _settings.SortAscending = _sortAscending; _settings.Save(_paths);
         UpdateSortArrows();
         ApplyFilter();
     }
@@ -540,8 +545,52 @@ public sealed partial class MainWindow : Window
         Activate();
     }
 
+    // ------------------------------------------------------------------ remembered window position and size
+    private Windows.Graphics.RectInt32 _normalBounds;
+
+    private OverlappedPresenter? Presenter => AppWindow.Presenter as OverlappedPresenter;
+
+    private void RestoreWindowState()
+    {
+        try
+        {
+            _normalBounds = new Windows.Graphics.RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+            if (!_settings.HasWindowBounds) return;
+            var areas = DisplayArea.FindAll();
+            var work = new List<WinRect>();
+            for (int i = 0; i < areas.Count; i++) { var w = areas[i].WorkArea; work.Add(new WinRect(w.X, w.Y, w.Width, w.Height)); }
+            var r = WindowPlacement.Fit(new WinRect(_settings.WindowX, _settings.WindowY, _settings.WindowWidth, _settings.WindowHeight), work);
+            _normalBounds = new Windows.Graphics.RectInt32(r.X, r.Y, r.Width, r.Height);
+            AppWindow.MoveAndResize(_normalBounds);
+            if (_settings.WindowMaximized) Presenter?.Maximize();
+        }
+        catch { /* keep the default size */ }
+    }
+
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        // remember the normal (restored) bounds only; maximized/minimized windows report other numbers
+        if ((args.DidPositionChange || args.DidSizeChange) && Presenter?.State == OverlappedPresenterState.Restored)
+            _normalBounds = new Windows.Graphics.RectInt32(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height);
+    }
+
+    private void SaveWindowState()
+    {
+        try
+        {
+            if (_normalBounds.Width <= 0 || _normalBounds.Height <= 0) return;
+            _settings.HasWindowBounds = true;
+            _settings.WindowX = _normalBounds.X; _settings.WindowY = _normalBounds.Y;
+            _settings.WindowWidth = _normalBounds.Width; _settings.WindowHeight = _normalBounds.Height;
+            _settings.WindowMaximized = Presenter?.State == OverlappedPresenterState.Maximized;
+            _settings.Save(_paths);
+        }
+        catch { }
+    }
+
     private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
+        SaveWindowState();
         if (_settings.KeepRunningAfterClose && !_reallyExit)
         {
             args.Cancel = true;       // keep running: hide to the tray
@@ -554,6 +603,7 @@ public sealed partial class MainWindow : Window
     private void ExitApp()
     {
         _reallyExit = true;
+        SaveWindowState();
         Cleanup();
         Application.Current.Exit();
     }

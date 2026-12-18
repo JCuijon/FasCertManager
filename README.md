@@ -253,7 +253,7 @@ registry, and **no passwords or certificates are ever stored**.
 
 | File | Location | Content |
 |---|---|---|
-| `settings.json` | `%APPDATA%\FasCertManager\settings.json` | `theme` (`system`, `light`, `dark`), `checkUpdatesOnStart` and `keepRunningAfterClose` |
+| `settings.json` | `%APPDATA%\FasCertManager\settings.json` | `theme` (`system`, `light`, `dark`), `checkUpdatesOnStart`, `keepRunningAfterClose`, the last window position and size (`window`) and the certificate table sort order (`sort`) |
 | `servers.json` | `%APPDATA%\FasCertManager\servers.json` | JSON array of the last 20 successfully connected server names, most recent first |
 | `history.json` | `%APPDATA%\FasCertManager\history.json` | The last 500 operations (time, operation, user, details, server, success). No passwords or certificates |
 | `error.log` | `%APPDATA%\FasCertManager\error.log` | Only written when the app hits an unhandled error |
@@ -266,7 +266,9 @@ Example `settings.json`:
 {
   "theme": "dark",
   "checkUpdatesOnStart": true,
-  "keepRunningAfterClose": false
+  "keepRunningAfterClose": false,
+  "window": { "x": 120, "y": 60, "width": 1300, "height": 800, "maximized": false },
+  "sort": { "column": "Expiry", "ascending": true }
 }
 ```
 
@@ -281,7 +283,8 @@ Example `servers.json`:
 
 - A server is added to `servers.json` only after a successful load.
 - *Settings > Server history > Clear* deletes the list. *Settings > History > Clear history* deletes `history.json`.
-- Deleting either file simply resets that setting to its default.
+- Deleting either file simply resets that setting to its default. The window position is checked when the app starts, so a
+  monitor that is no longer connected never leaves the window off-screen.
 - Exported certificates are written only where you choose in the save dialog.
 - Alternate credentials typed in the Connect dialog are kept in memory for the session only.
 
