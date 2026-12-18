@@ -75,6 +75,8 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 - A *History* page in Settings lists the operations you ran: Delete, Export, Refresh and Connect, with the user, details
   (for a delete: which servers it was removed from, including the failover server, or why it failed), server, status
   (Succeeded / Failed) and date ("3 min ago", then the date).
+- Click a column header to sort (ascending, descending, off). Without a sort the newest operation is on top.
+- *Failed only* shows just the operations that failed.
 - The last 500 operations are kept. *Clear history* empties the list.
 - No passwords and no certificates are stored in the history.
 
@@ -189,7 +191,7 @@ Open the settings with the **gear icon** next to *Refresh*. Use *Back* in the si
 - *Keep running after you close the app*: closing the window hides it to the system tray.
 
 **History**
-- Table of the last 500 operations with a *Clear history* button, see [Features](#features).
+- Sortable table of the last 500 operations with a *Failed only* filter and a *Clear history* button, see [Features](#features).
 
 **About**
 - Version, Citrix FAS API version and where it was loaded from, connected server, account, theme and settings folder,

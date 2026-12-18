@@ -93,6 +93,22 @@ Check(bad.State == ConsoleState.Error && bad.ErrorCode == ErrorCode.AccessDenied
     try { Directory.Delete(sdir, true); } catch { }
 }
 
+// --- history sort + failed filter
+{
+    var t0 = DateTimeOffset.Now;
+    HistoryEntry H(string op, string user, string server, bool ok, int minutesAgo) => new() { Time = t0.AddMinutes(-minutesAgo), Operation = op, User = user, Server = server, Success = ok };
+    var items = new List<HistoryEntry> { H("Delete", "b@x.y", "fas2", false, 5), H("Export", "a@x.y", "fas1", true, 30), H("Refresh", "", "fas1", true, 1), H("Delete", "c@x.y", "fas1", true, 90) };
+    string U(List<HistoryEntry> l) => string.Join(",", l.Select(e => e.Operation + ":" + e.User.Split('@')[0]));
+    Check(U(HistorySort.Apply(items, HistoryColumn.None, true, false)) == "Refresh:,Delete:b,Export:a,Delete:c", "history: default newest first");
+    Check(U(HistorySort.Apply(items, HistoryColumn.Date, true, false)) == "Delete:c,Export:a,Delete:b,Refresh:", "history: date ascending");
+    Check(U(HistorySort.Apply(items, HistoryColumn.User, true, false)) == "Export:a,Delete:b,Delete:c,Refresh:", "history: user asc, empty last");
+    Check(U(HistorySort.Apply(items, HistoryColumn.User, false, false)) == "Delete:c,Delete:b,Export:a,Refresh:", "history: user desc, empty still last");
+    Check(U(HistorySort.Apply(items, HistoryColumn.Operation, true, false)) == "Delete:b,Delete:c,Export:a,Refresh:", "history: operation asc, ties newest first");
+    Check(U(HistorySort.Apply(items, HistoryColumn.Status, true, false)).StartsWith("Delete:b"), "history: status asc puts Failed first");
+    Check(U(HistorySort.Apply(items, HistoryColumn.None, true, true)) == "Delete:b", "history: failed only");
+    Check(HistorySort.Apply(items.Where(e => e.Success), HistoryColumn.Date, true, true).Count == 0, "history: failed only with no failures is empty");
+}
+
 // --- bulk delete guard
 Check(!DeleteGuard.RequiresTypedConfirmation(1) && !DeleteGuard.RequiresTypedConfirmation(5) && DeleteGuard.RequiresTypedConfirmation(6), "guard threshold (more than 5)");
 Check(DeleteGuard.IsConfirmed(3, "") && DeleteGuard.IsConfirmed(5, null), "guard: small delete needs no typing");

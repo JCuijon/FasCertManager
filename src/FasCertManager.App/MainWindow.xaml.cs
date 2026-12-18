@@ -706,13 +706,38 @@ public sealed partial class MainWindow : Window
         if (page == SettingsPage.History) LoadHistoryRows();
     }
 
+    // history table: sort (click a header: ascending, descending, off = newest first) and "failed only"
+    private HistoryColumn _hSort = HistoryColumn.None;
+    private bool _hAsc = true;
+
     private void LoadHistoryRows()
     {
+        var shown = HistorySort.Apply(_ops.Items, _hSort, _hAsc, BtnFailedOnly.IsChecked == true);
         _opRows.Clear();
-        foreach (var e in _ops.Items) _opRows.Add(e);   // newest first
+        foreach (var e in shown) _opRows.Add(e);
+        int total = _ops.Items.Count;
         HistoryEmpty.Visibility = _opRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        BtnClearOps.IsEnabled = _opRows.Count > 0;
+        HistoryEmptyText.Text = total == 0 ? "No operations yet. Deletes, exports, refreshes and connections show up here." : "No failed operations. Everything succeeded.";
+        HistoryCount.Text = _opRows.Count != total ? $"{_opRows.Count} of {total} operations" : $"{total} operation(s)";
+        BtnClearOps.IsEnabled = total > 0;
+        foreach (var (col, arrow) in new[] { (HistoryColumn.Operation, HSortOperation), (HistoryColumn.User, HSortUser), (HistoryColumn.Details, HSortDetails),
+                                              (HistoryColumn.Server, HSortServer), (HistoryColumn.Status, HSortStatus), (HistoryColumn.Date, HSortDate) })
+        {
+            arrow.Visibility = _hSort == col ? Visibility.Visible : Visibility.Collapsed;
+            arrow.Glyph = _hAsc ? "\uE70E" : "\uE70D";
+        }
     }
+
+    private void OnHistorySort(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || !Enum.TryParse<HistoryColumn>(b.Tag as string, out var col)) return;
+        if (_hSort != col) { _hSort = col; _hAsc = true; }
+        else if (_hAsc) _hAsc = false;
+        else _hSort = HistoryColumn.None;
+        LoadHistoryRows();
+    }
+
+    private void OnFailedOnly(object sender, RoutedEventArgs e) => LoadHistoryRows();
 
     private void LogOps(params HistoryEntry[] entries)
     {

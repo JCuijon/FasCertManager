@@ -249,7 +249,13 @@
             <Grid x:Name="PageHistory" Grid.Column="1" Visibility="Collapsed" Padding="32,28,32,24" RowSpacing="12">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <StackPanel>
-                    <TextBlock Text="History" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="History" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center"/>
+                        <ToggleButton x:Name="BtnFailedOnly" Grid.Column="1" Click="OnFailedOnly" ToolTipService.ToolTip="Show only operations that failed">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE71C;" FontSize="14"/><TextBlock Text="Failed only"/></StackPanel>
+                        </ToggleButton>
+                    </Grid>
                     <Border Height="1" Margin="0,12,0,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
                 </StackPanel>
 
@@ -260,12 +266,24 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="110"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="100"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Operation" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="1" Text="User" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="2" Text="Details" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="3" Text="Server" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="4" Text="Status" FontWeight="SemiBold"/>
-                            <TextBlock Grid.Column="5" Text="Date" FontWeight="SemiBold"/>
+                            <Button Tag="Operation" Click="OnHistorySort" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Operation" FontWeight="SemiBold"/><FontIcon x:Name="HSortOperation" FontSize="10" Visibility="Collapsed"/></StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Tag="User" Click="OnHistorySort" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="User" FontWeight="SemiBold"/><FontIcon x:Name="HSortUser" FontSize="10" Visibility="Collapsed"/></StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Tag="Details" Click="OnHistorySort" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Details" FontWeight="SemiBold"/><FontIcon x:Name="HSortDetails" FontSize="10" Visibility="Collapsed"/></StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Tag="Server" Click="OnHistorySort" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Server" FontWeight="SemiBold"/><FontIcon x:Name="HSortServer" FontSize="10" Visibility="Collapsed"/></StackPanel>
+                            </Button>
+                            <Button Grid.Column="4" Tag="Status" Click="OnHistorySort" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Status" FontWeight="SemiBold"/><FontIcon x:Name="HSortStatus" FontSize="10" Visibility="Collapsed"/></StackPanel>
+                            </Button>
+                            <Button Grid.Column="5" Tag="Date" Click="OnHistorySort" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Date" FontWeight="SemiBold"/><FontIcon x:Name="HSortDate" FontSize="10" Visibility="Collapsed"/></StackPanel>
+                            </Button>
                         </Grid>
                         <ListView x:Name="HistoryList" Grid.Row="1" SelectionMode="None" IsItemClickEnabled="False">
                             <ListView.ItemContainerStyle>
@@ -302,14 +320,18 @@
                         </ListView>
                         <StackPanel x:Name="HistoryEmpty" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
                             <FontIcon Glyph="&#xE81C;" FontSize="40" Opacity="0.3"/>
-                            <TextBlock Text="No operations yet. Deletes, exports, refreshes and connections show up here." Opacity="0.6" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="HistoryEmptyText" Text="No operations yet. Deletes, exports, refreshes and connections show up here." Opacity="0.6" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <Button x:Name="BtnClearOps" Grid.Row="2" Click="OnClearOps" HorizontalAlignment="Left" Padding="14,8">
-                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74D;" FontSize="14"/><TextBlock Text="Clear history"/></StackPanel>
-                </Button>
+                <Grid Grid.Row="2" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Button x:Name="BtnClearOps" Click="OnClearOps" Padding="14,8">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74D;" FontSize="14"/><TextBlock Text="Clear history"/></StackPanel>
+                    </Button>
+                    <TextBlock x:Name="HistoryCount" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="0.7"/>
+                </Grid>
             </Grid>
 
             <!-- About page -->
