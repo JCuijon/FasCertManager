@@ -2,7 +2,10 @@ using FasCertManager.Protocol;
 
 namespace FasCertManager.Core;
 
-public sealed record DeleteOutcome(int Deleted, int DeletedOnFailover, List<string> Failures);
+/// <summary>One delete call: the row, the server it ran on, and the error (null = success).</summary>
+public sealed record DeleteResult(CertRow Row, string Server, bool IsFailover, string? Error);
+
+public sealed record DeleteOutcome(int Deleted, int DeletedOnFailover, List<string> Failures, List<DeleteResult>? Results = null);
 
 public sealed record FailoverLookup(List<string> Servers, string? Error);
 
@@ -119,6 +122,7 @@ public sealed class FasController
     {
         int ok = 0, okFail = 0;
         var failures = new List<string>();
+        var results = new List<DeleteResult>();
         foreach (var row in rows)
         {
             var home = Current;
@@ -135,12 +139,13 @@ public sealed class FasController
                     var conn = new Conn { Address = server, UserName = home?.Conn.UserName ?? "", Password = home?.Conn.Password ?? "" };
                     await _backend.DeleteAsync(conn, row.Upn, row.Rule, row.Definition, row.SecurityContext, ct).ConfigureAwait(false);
                     if (isFailover) okFail++; else ok++;
+                    results.Add(new DeleteResult(row, server, isFailover, null));
                 }
                 catch (OperationCanceledException) { throw; }
-                catch (Exception ex) { failures.Add($"{row.Upn} on {server}: {ex.Message}"); }
+                catch (Exception ex) { failures.Add($"{row.Upn} on {server}: {ex.Message}"); results.Add(new DeleteResult(row, server, isFailover, string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message)); }
             }
         }
-        return new DeleteOutcome(ok, okFail, failures);
+        return new DeleteOutcome(ok, okFail, failures, results);
     }
 
     public static string FriendlyError(string? code, string? message, bool isAdmin, bool alternateCredentials)

@@ -21,6 +21,8 @@ public sealed partial class MainWindow : Window
     private readonly AppPaths _paths = new();
     private readonly AppSettings _settings;
     private readonly ServerHistory _history;
+    private readonly HistoryStore _ops;
+    private readonly ObservableCollection<HistoryEntry> _opRows = new();
     private readonly HelperBackend _backend;
     private readonly FasController _fas;
     private readonly ObservableCollection<CertRow> _rows = new();
@@ -43,10 +45,12 @@ public sealed partial class MainWindow : Window
 
         _settings = AppSettings.Load(_paths);
         _history = new ServerHistory(_paths);
+        _ops = new HistoryStore(_paths);
         _backend = new HelperBackend(HelperBackend.DefaultHelperPath());
         _fas = new FasController(_backend);
 
         CertList.ItemsSource = _rows;
+        HistoryList.ItemsSource = _opRows;
         Title = AppInfo.Name;
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
@@ -141,6 +145,7 @@ public sealed partial class MainWindow : Window
             {
                 SetStatus(FasController.FriendlyError(console.ErrorCode, console.Error, _fas.IsAdmin, console.Conn.HasCredentials), "", "#DC2626");
                 StatusText.SetValue(ToolTipService.ToolTipProperty, console.Error);
+                LogOps(HistoryEntry.ForRefresh(console.Address, 0, FasController.FriendlyError(console.ErrorCode, console.Error, _fas.IsAdmin, console.Conn.HasCredentials)));
             }
             else
             {
@@ -148,6 +153,7 @@ public sealed partial class MainWindow : Window
                 ApplyFilter();
                 string note = console.Rows.Count >= console.MaxRecords ? $" (limit of {console.MaxRecords} reached)" : "";
                 SetStatus($"Loaded {console.Rows.Count} certificate(s) from {console.Address}{note}", "", "#059669");
+                LogOps(HistoryEntry.ForRefresh(console.Address, console.Rows.Count, null));
             }
         }
         catch (OperationCanceledException) { SetStatus("Refresh cancelled", "", "#6B7280"); }
@@ -236,6 +242,7 @@ public sealed partial class MainWindow : Window
         bool creds = useCreds.IsChecked == true && !string.IsNullOrWhiteSpace(user.Text);
         var console = _fas.Connect(name, creds ? user.Text.Trim() : null, creds ? pass.Password : null, (int)Math.Max(1, max.Value));
         _history.Add(console.Address);
+        LogOps(HistoryEntry.ForConnect(console.Address, creds ? user.Text.Trim() : null));
         ServerText.Text = console.Address;
         await RefreshAsync();
     }
@@ -340,15 +347,17 @@ public sealed partial class MainWindow : Window
                     bool binary = string.Equals(Path.GetExtension(path), ".der", StringComparison.OrdinalIgnoreCase);   // .cer = Base-64 (default), .der = binary
                     CertExport.Write(path, der, base64: !binary);
                     SetStatus($"Exported certificate to {path}", "", "#059669");
+                    LogOps(HistoryEntry.ForExport(row, path, null));
                 }
                 else
                 {
                     File.WriteAllText(path, CertExport.PropsAsText(row.Cert.Props), System.Text.Encoding.UTF8);
                     await ShowMessageAsync("Export", "FAS did not return the certificate body for this entry, so its properties were exported as text instead.", MsgKind.Info);
                     SetStatus($"Exported properties to {path}", "", "#059669");
+                    LogOps(HistoryEntry.ForExport(row, path, null));
                 }
             }
-            catch (Exception ex) { await ShowMessageAsync("Export failed", Describe(ex), MsgKind.Error); }
+            catch (Exception ex) { LogOps(HistoryEntry.ForExport(row, null, Describe(ex))); await ShowMessageAsync("Export failed", Describe(ex), MsgKind.Error); }
         }
     }
 
@@ -415,6 +424,7 @@ public sealed partial class MainWindow : Window
         DeleteOutcome outcome;
         try { outcome = await _fas.DeleteAsync(sel, failoverMap); }
         finally { SetBusy(false); }
+        LogOps(HistoryEntry.ForDelete(outcome).ToArray());
 
         string summary = $"Deleted {outcome.Deleted} certificate(s)" + (outcome.DeletedOnFailover > 0 ? $" and {outcome.DeletedOnFailover} on failover server(s)" : "");
         if (outcome.Failures.Count > 0) await ShowMessageAsync("Delete", $"{summary}. Failed:\n\n" + string.Join("\n", outcome.Failures), MsgKind.Warning);
@@ -555,7 +565,7 @@ public sealed partial class MainWindow : Window
         AutoUpdateSwitch.IsOn = _settings.CheckUpdatesOnStart;
         KeepRunningSwitch.IsOn = _settings.KeepRunningAfterClose;
         RefreshSettingsText();
-        ShowSettingsPage(general: true);
+        ShowSettingsPage(SettingsPage.General);
         _loadingSettings = false;
     }
 
@@ -590,15 +600,46 @@ public sealed partial class MainWindow : Window
         AboutData.Text = _paths.DataDir;
     }
 
-    private void ShowSettingsPage(bool general)
+    private enum SettingsPage { General, History, About }
+
+    public static Visibility VisWhen(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
+    private void ShowSettingsPage(SettingsPage page)
     {
-        PageGeneral.Visibility = general ? Visibility.Visible : Visibility.Collapsed;
-        PageAbout.Visibility = general ? Visibility.Collapsed : Visibility.Visible;
+        PageGeneral.Visibility = page == SettingsPage.General ? Visibility.Visible : Visibility.Collapsed;
+        PageHistory.Visibility = page == SettingsPage.History ? Visibility.Visible : Visibility.Collapsed;
+        PageAbout.Visibility = page == SettingsPage.About ? Visibility.Visible : Visibility.Collapsed;
         var sel = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, 0x25, 0x63, 0xEB));
         var none = new SolidColorBrush(Colors.Transparent);
-        NavGeneral.Background = general ? sel : none;
-        NavAbout.Background = general ? none : sel;
+        NavGeneral.Background = page == SettingsPage.General ? sel : none;
+        NavHistory.Background = page == SettingsPage.History ? sel : none;
+        NavAbout.Background = page == SettingsPage.About ? sel : none;
+        if (page == SettingsPage.History) LoadHistoryRows();
     }
+
+    private void LoadHistoryRows()
+    {
+        _opRows.Clear();
+        foreach (var e in _ops.Items) _opRows.Add(e);   // newest first
+        HistoryEmpty.Visibility = _opRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnClearOps.IsEnabled = _opRows.Count > 0;
+    }
+
+    private void LogOps(params HistoryEntry[] entries)
+    {
+        try { _ops.AddRange(entries); if (PageHistory.Visibility == Visibility.Visible) LoadHistoryRows(); } catch { }
+    }
+
+    private async void OnClearOps(object sender, RoutedEventArgs e)
+    {
+        var dlg = NewDialog("Clear history?", new TextBlock { Text = "This removes the list of operations shown here. It does not change anything on the FAS servers.", TextWrapping = TextWrapping.Wrap, MinWidth = 380 }, "Clear history", "Cancel");
+        dlg.DefaultButton = ContentDialogButton.Close;
+        if (await ShowDialogAsync(dlg) != ContentDialogResult.Primary) return;
+        _ops.Clear();
+        LoadHistoryRows();
+    }
+
+    private void OnNavHistory(object sender, RoutedEventArgs e) => ShowSettingsPage(SettingsPage.History);
 
     /// <summary>Fit the page content to the visible width (left-aligned, max 900) so nothing runs off the right edge.</summary>
     private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
@@ -608,13 +649,13 @@ public sealed partial class MainWindow : Window
         AboutPanel.Width = w;
     }
 
-    private void OnNavGeneral(object sender, RoutedEventArgs e) => ShowSettingsPage(true);
-    private void OnNavAbout(object sender, RoutedEventArgs e) { RefreshSettingsText(); ShowSettingsPage(false); }
+    private void OnNavGeneral(object sender, RoutedEventArgs e) => ShowSettingsPage(SettingsPage.General);
+    private void OnNavAbout(object sender, RoutedEventArgs e) { RefreshSettingsText(); ShowSettingsPage(SettingsPage.About); }
 
     private void OnOpenSettings(object sender, RoutedEventArgs e)
     {
         RefreshSettingsText();
-        ShowSettingsPage(true);
+        ShowSettingsPage(SettingsPage.General);
         MainView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Visible;
     }

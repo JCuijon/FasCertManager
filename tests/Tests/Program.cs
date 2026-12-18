@@ -64,5 +64,35 @@ Check(del2.Deleted == 0 && del2.Failures.Count == 1, "refuses unfiltered delete"
 var bad = ctl.Connect("denied"); await ctl.RefreshAsync(bad);
 Check(bad.State == ConsoleState.Error && bad.ErrorCode == ErrorCode.AccessDenied, "access denied surfaced");
 
+// --- history
+{
+    var now = DateTimeOffset.Now;
+    Check(HistoryEntry.RelativeTime(now.AddSeconds(-20), now) == "just now" && HistoryEntry.RelativeTime(now.AddMinutes(-3), now) == "3 min ago"
+        && HistoryEntry.RelativeTime(now.AddHours(-5), now) == "5 h ago" && HistoryEntry.RelativeTime(now.AddDays(-4), now) == "4 d ago", "history relative time");
+    var hdir = Path.Combine(Path.GetTempPath(), "fascm-hist-" + Guid.NewGuid().ToString("N"));
+    var hp = new AppPaths(hdir);
+    var hs = new HistoryStore(hp);
+    var r1 = new CertRow("fas1", new CertDto { Upn = "a@x.y", Rule = "default" });
+    var r2 = new CertRow("fas1", new CertDto { Upn = "b@x.y", Rule = "default" });
+    var outcome = new DeleteOutcome(1, 0, new List<string> { "b@x.y on fas2: boom" }, new List<DeleteResult>
+    {
+        new(r1, "fas1", false, null), new(r1, "fas2", true, null), new(r2, "fas1", false, null), new(r2, "fas2", true, "boom"),
+    });
+    var delEntries = HistoryEntry.ForDelete(outcome, now).ToList();
+    Check(delEntries.Count == 2 && delEntries[0].Success && delEntries[0].Detail == "Removed from fas1, fas2 (failover)" && !delEntries[1].Success && delEntries[1].Detail.Contains("Failed on fas2: boom"), "history delete entries");
+    hs.AddRange(delEntries);
+    hs.Add(HistoryEntry.ForRefresh("fas1", 42, null, now.AddMinutes(1)));
+    hs.Add(HistoryEntry.ForConnect("fas2", "DOM\\adm", now.AddMinutes(2)));
+    Check(hs.Items.Count == 4 && hs.Items[0].Operation == Op.Connect && hs.Items[0].Detail.Contains("DOM"), "history newest first");
+    var hs2 = new HistoryStore(hp);
+    Check(hs2.Items.Count == 4 && hs2.Items.Any(e => e.Operation == Op.Delete && !e.Success && e.User == "b@x.y"), "history persisted");
+    Check(!File.ReadAllText(hp.HistoryFile).Contains("assword"), "history has no password field");
+    for (int i = 0; i < 520; i++) hs2.Add(HistoryEntry.ForRefresh("fas1", i, null));
+    Check(new HistoryStore(hp).Items.Count == HistoryStore.MaxEntries, "history capped");
+    hs2.Clear();
+    Check(!File.Exists(hp.HistoryFile) && new HistoryStore(hp).Items.Count == 0, "history cleared");
+    try { Directory.Delete(hdir, true); } catch { }
+}
+
 Console.WriteLine($"{n - fails}/{n} passed");
 return fails;

@@ -65,8 +65,15 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
   **all** certificates.
 
 **Administrator awareness**
-- No blocking pop-up: a banner explains that the app should be started as administrator to see (all) certificates and
+- No blocking pop-up: a banner explains that the app should be started as administrator to see all certificates and
   offers a **Restart as administrator** button.
+
+**History**
+- A *History* page in Settings lists the operations you ran: Delete, Export, Refresh and Connect, with the user, details
+  (for a delete: which servers it was removed from, including the failover server, or why it failed), server, status
+  (Succeeded / Failed) and date ("3 min ago", then the date).
+- The last 500 operations are kept. *Clear history* empties the list.
+- No passwords and no certificates are stored in the history.
 
 **System tray**
 - Optional *Keep the app running after you close the app*: closing the window hides it to the tray.
@@ -75,7 +82,7 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 **Look and feel**
 - Native Windows 11 design (WinUI 3) with Mica backdrop and Segoe Fluent icons.
 - Light, dark or **follow-the-system** theme, switchable at runtime, including the title bar and caption buttons.
-- Settings pages (General and About) with a sidebar.
+- Settings pages (General, History and About) with a sidebar.
 - Styled dialogs instead of the grey Windows message boxes.
 - Errors appear as a short message in the status bar instead of pop-ups.
 
@@ -178,6 +185,9 @@ Open the settings with the **gear icon** next to *Refresh*. Use *Back* in the si
   right corner when a newer release exists.
 - *Keep running after you close the app*: closing the window hides it to the system tray.
 
+**History**
+- Table of the last 500 operations with a *Clear history* button, see [Features](#features).
+
 **About**
 - Version, Citrix FAS API version and where it was loaded from, connected server, account, theme and settings folder,
   with a *Copy details* button.
@@ -197,8 +207,9 @@ Visual Studio is not required.
 
 The result is in `dist\`: `FasCertManager.exe` plus `dist\Helper\FasCertManager.Helper.exe`.
 
-**Version number:** set `<Version>` in `src\FasCertManager.App\FasCertManager.App.csproj`. The app reads it at
-runtime for the About page and the update check.
+**Version number:** `YYYY.MMDD.build`, for example `2026.1217.1` is the first build of 17 December 2026 (the second
+build that day is `2026.1217.2`). Set `<Version>` in `src\FasCertManager.App\FasCertManager.App.csproj`. The app
+reads it at runtime for the About page and the update check. Tag the GitHub release `v2026.1217.1` to match.
 
 **Update check:** set `UpdateRepo` (`owner/repo`) in `src\FasCertManager.Core\AppInfo.cs`, and tag releases as
 `v1.2.3`.
@@ -234,13 +245,14 @@ Build without `-Bundle` for anything you publish, so the Citrix DLLs are not inc
 
 ## Files and data stored on disk
 
-The app stores two small JSON files for the current user. Nothing is written to the app folder or the
+The app stores two small JSON files for the current user. Nothing is written to the repository, the app folder or the
 registry, and **no passwords or certificates are ever stored**.
 
 | File | Location | Content |
 |---|---|---|
 | `settings.json` | `%APPDATA%\FasCertManager\settings.json` | `theme` (`system`, `light`, `dark`), `checkUpdatesOnStart` and `keepRunningAfterClose` |
 | `servers.json` | `%APPDATA%\FasCertManager\servers.json` | JSON array of the last 20 successfully connected server names, most recent first |
+| `history.json` | `%APPDATA%\FasCertManager\history.json` | The last 500 operations (time, operation, user, details, server, success). No passwords or certificates |
 | `error.log` | `%APPDATA%\FasCertManager\error.log` | Only written when the app hits an unhandled error |
 
 `%APPDATA%` normally expands to `C:\Users\<user>\AppData\Roaming`.
@@ -265,7 +277,7 @@ Example `servers.json`:
 ```
 
 - A server is added to `servers.json` only after a successful load.
-- *Settings > Server history > Clear* deletes the list.
+- *Settings > Server history > Clear* deletes the list. *Settings > History > Clear history* deletes `history.json`.
 - Deleting either file simply resets that setting to its default.
 - Exported certificates are written only where you choose in the save dialog.
 - Alternate credentials typed in the Connect dialog are kept in memory for the session only.
