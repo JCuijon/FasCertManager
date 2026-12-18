@@ -163,10 +163,35 @@ public sealed partial class MainWindow : Window
     private void ApplyFilter()
     {
         var all = _fas.Current?.Rows ?? new List<CertRow>();
-        var shown = all.Where(r => r.Matches(SearchBox.Text)).ToList();
+        var shown = CertSort.Apply(all.Where(r => r.Matches(SearchBox.Text)), _sortColumn, _sortAscending);
         _rows.Clear();
         foreach (var r in shown) _rows.Add(r);
         UpdateCounts();
+    }
+
+    // ------------------------------------------------------------------ sorting (click a header: ascending, descending, off)
+    private SortColumn _sortColumn = SortColumn.None;
+    private bool _sortAscending = true;
+
+    private void OnSortHeader(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || !Enum.TryParse<SortColumn>(b.Tag as string, out var col)) return;
+        if (_sortColumn != col) { _sortColumn = col; _sortAscending = true; }
+        else if (_sortAscending) _sortAscending = false;
+        else _sortColumn = SortColumn.None;
+        UpdateSortArrows();
+        ApplyFilter();
+    }
+
+    private void UpdateSortArrows()
+    {
+        foreach (var (col, arrow) in new[] { (SortColumn.User, SortArrowUser), (SortColumn.Rule, SortArrowRule), (SortColumn.Definition, SortArrowDefinition),
+                                              (SortColumn.SecurityContext, SortArrowSecurityContext), (SortColumn.Expiry, SortArrowExpiry), (SortColumn.Serial, SortArrowSerial) })
+        {
+            bool on = _sortColumn == col;
+            arrow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            arrow.Glyph = _sortAscending ? "\uE70E" : "\uE70D";   // chevron up / down
+        }
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
@@ -221,15 +246,16 @@ public sealed partial class MainWindow : Window
             else if (combo.Items.Count > 0) combo.SelectedIndex = 0;
         };
         var useCreds = new CheckBox { Content = "Use alternate credentials" };
-        var user = new TextBox { Header = "User name", PlaceholderText = "DOMAIN\\user or user@domain", IsEnabled = false };
-        var pass = new PasswordBox { Header = "Password", IsEnabled = false };
+        var user = new TextBox { Header = "User name", PlaceholderText = "DOMAIN\\user or user@domain", Visibility = Visibility.Collapsed };
+        var pass = new PasswordBox { Header = "Password", Visibility = Visibility.Collapsed };
         var max = new NumberBox { Header = "Maximum records", Value = _fas.Current?.MaxRecords ?? 5000, Minimum = 1, Maximum = 100000, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact };
-        useCreds.Checked += (_, _) => { user.IsEnabled = pass.IsEnabled = true; };
-        useCreds.Unchecked += (_, _) => { user.IsEnabled = pass.IsEnabled = false; };
+        // the credential boxes only show while "Use alternate credentials" is ticked
+        useCreds.Checked += (_, _) => { user.Visibility = pass.Visibility = Visibility.Visible; user.Focus(FocusState.Programmatic); };
+        useCreds.Unchecked += (_, _) => { user.Visibility = pass.Visibility = Visibility.Collapsed; user.Text = ""; pass.Password = ""; };
 
         var panel = new StackPanel { Spacing = 12, MinWidth = 420 };
         string hint = _fas.KnownServers.Count > 0 ? "Pick a server from the list or type its name."
-            : "No FAS servers were found automatically" + (string.IsNullOrEmpty(_fas.DiscoverError) ? "." : ": " + _fas.DiscoverError) + " Type the server name.";
+            : "No FAS servers were found automatically" + (string.IsNullOrEmpty(_fas.DiscoverError) ? "." : ": " + _fas.DiscoverError.TrimEnd().TrimEnd('.') + ".") + " Type the server name.";
         panel.Children.Add(new TextBlock { Text = hint, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(combo); panel.Children.Add(useCreds); panel.Children.Add(user); panel.Children.Add(pass); panel.Children.Add(max);
         panel.Children.Add(new TextBlock { Text = "Credentials are only kept in memory while the app runs and are never saved.", Opacity = 0.6, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], TextWrapping = TextWrapping.Wrap });

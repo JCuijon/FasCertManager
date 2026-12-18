@@ -64,6 +64,18 @@ Check(del2.Deleted == 0 && del2.Failures.Count == 1, "refuses unfiltered delete"
 var bad = ctl.Connect("denied"); await ctl.RefreshAsync(bad);
 Check(bad.State == ConsoleState.Error && bad.ErrorCode == ErrorCode.AccessDenied, "access denied surfaced");
 
+// --- sorting
+{
+    CertRow R(string u, string exp) => new CertRow("fas1", new CertDto { Upn = u, Expiry = exp });
+    var rows = new List<CertRow> { R("carol@x.y", "2027-03-01 10:00"), R("Alice@x.y", ""), R("bob@x.y", "2026-12-24 09:30"), R("dave@x.y", "2026-01-05 00:00") };
+    string Names(List<CertRow> l) => string.Join(",", l.Select(r => r.Upn.Split('@')[0].ToLowerInvariant()));
+    Check(Names(CertSort.Apply(rows, SortColumn.User, true)) == "alice,bob,carol,dave", "sort user asc (case-insensitive)");
+    Check(Names(CertSort.Apply(rows, SortColumn.User, false)) == "dave,carol,bob,alice", "sort user desc");
+    Check(Names(CertSort.Apply(rows, SortColumn.Expiry, true)) == "dave,bob,carol,alice", "sort expiry asc, empty last");
+    Check(Names(CertSort.Apply(rows, SortColumn.Expiry, false)) == "carol,bob,dave,alice", "sort expiry desc, empty still last");
+    Check(Names(CertSort.Apply(rows, SortColumn.None, true)) == "carol,alice,bob,dave", "no sort keeps order");
+}
+
 // --- history
 {
     var now = DateTimeOffset.Now;

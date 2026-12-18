@@ -36,6 +36,8 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 - Lists all user certificates cached on a FAS server.
 - Columns: user (UPN), rule, certificate definition, security context, expiry date and serial number.
 - Live search box that filters on every column.
+- Click a column header to sort: first click ascending, second descending, third click turns sorting off. Empty values
+  (for example a missing expiry date) always stay at the bottom.
 - Multi-select (Ctrl / Shift) for bulk actions.
 - Configurable maximum number of certificates to load (default **5000**).
 
