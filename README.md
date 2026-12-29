@@ -7,6 +7,9 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 > **Disclaimer:** This is an independent tool and is not affiliated with or endorsed by Citrix. Deleting certificates
 > affects live users. Always review the confirmation dialog before you delete. Use at your own risk.
 
+> **AI Disclaimer:** This tool was build using Claude. It is a way for me to learn both how AI works and what is can do
+> and learning to build an app (even though it is build using AI). This app is based on a PowerShell version that I build myself and was used as the source.
+
 ---
 
 ## Table of contents
