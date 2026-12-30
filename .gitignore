@@ -57,8 +57,12 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
+bin/
+obj/
+dist/
 .vs/
 FasModule/
 Citrix.*.dll
 Citrix.*-Help.xml
 *.zip
+installer-out/
