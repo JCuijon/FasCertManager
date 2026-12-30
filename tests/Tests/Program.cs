@@ -114,6 +114,23 @@ Check(!DeleteGuard.RequiresTypedConfirmation(1) && !DeleteGuard.RequiresTypedCon
 Check(DeleteGuard.IsConfirmed(3, "") && DeleteGuard.IsConfirmed(5, null), "guard: small delete needs no typing");
 Check(!DeleteGuard.IsConfirmed(12, "") && !DeleteGuard.IsConfirmed(12, "11") && !DeleteGuard.IsConfirmed(12, "twelve") && DeleteGuard.IsConfirmed(12, "12") && DeleteGuard.IsConfirmed(12, " 12 "), "guard: must type the exact number");
 
+// --- check boxes
+{
+    CertRow R(string u) => new CertRow("fas1", new CertDto { Upn = u });
+    var rows = new List<CertRow> { R("a@x.y"), R("b@x.y"), R("c@x.y") };
+    int fired = 0; rows[0].PropertyChanged += (_, e) => { if (e.PropertyName == "Checked") fired++; };
+    rows[0].Checked = true; rows[0].Checked = true;   // second set changes nothing
+    Check(fired == 1 && CertChecks.Count(rows) == 1 && !CertChecks.AllChecked(rows), "checks: counted, event fires once");
+    CertChecks.SetAll(rows, true);
+    Check(CertChecks.Count(rows) == 3 && CertChecks.AllChecked(rows), "checks: select all");
+    var sorted = CertSort.Apply(rows, SortColumn.User, false);
+    Check(CertChecks.Count(sorted) == 3, "checks: kept when sorting");
+    CertChecks.SetAll(rows, false);
+    Check(CertChecks.Count(rows) == 0 && !CertChecks.AllChecked(rows) && !CertChecks.AllChecked(new List<CertRow>()), "checks: cleared, empty list is not 'all checked'");
+    rows[1].Checked = true;
+    Check(CertChecks.Count(rows.Where(r => r.Matches("b@")).ToList()) == 1, "checks: filtering does not change flags (UI clears them on search)");
+}
+
 // --- sorting
 {
     CertRow R(string u, string exp) => new CertRow("fas1", new CertDto { Upn = u, Expiry = exp });

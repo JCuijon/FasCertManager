@@ -137,6 +137,7 @@ public sealed partial class MainWindow : Window
     {
         if (_busy || _fas.Current == null) return;
         var console = _fas.Current;
+        ClearChecks();                  // a refresh unticks everything
         _rows.Clear();
         SetBusy(true);
         SetStatus($"Contacting {console.Address}...", "", "#2563EB");
@@ -199,7 +200,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        ClearChecks();                  // searching unticks everything; sorting keeps the ticks
+        ApplyFilter();
+    }
 
     private void SetBusy(bool busy)
     {
@@ -208,6 +213,7 @@ public sealed partial class MainWindow : Window
         Progress.IsIndeterminate = busy;
         BtnRefresh.IsEnabled = !busy;
         BtnConnect.IsEnabled = !busy;
+        BarExport.IsEnabled = BarDelete.IsEnabled = !busy;
     }
 
     private void UpdateCounts()
@@ -216,6 +222,7 @@ public sealed partial class MainWindow : Window
         CountText.Text = _rows.Count != total ? $"{_rows.Count} of {total} certificates" : $"{total} certificate(s)";
         EmptyState.Visibility = !_busy && _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = total > 0 ? "No certificates match your search" : "No certificates found";
+        UpdateBar();
     }
 
     private void SetStatus(string text, string glyph, string colorHex)
@@ -278,8 +285,46 @@ public sealed partial class MainWindow : Window
         await RefreshAsync();
     }
 
+    // ------------------------------------------------------------------ check boxes and the bulk action bar
+    // Ticking check boxes is separate from the list highlight: right-click (context menu) never ticks a box and never shows the bar.
+    private List<CertRow> CheckedRows() => _rows.Where(r => r.Checked).ToList();
+
+    private void ClearChecks()
+    {
+        CertChecks.SetAll(_fas.Current?.Rows ?? new List<CertRow>(), false);
+        CertChecks.SetAll(_rows, false);
+    }
+
+    private void UpdateBar()
+    {
+        int n = CertChecks.Count(_rows);
+        SelectionBar.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        BarCount.Text = n.ToString();
+        HeaderCheck.IsChecked = CertChecks.AllChecked(_rows);
+        BarExport.IsEnabled = BarDelete.IsEnabled = !_busy;
+    }
+
+    private void OnRowCheck(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox cb && cb.DataContext is CertRow row) row.Checked = cb.IsChecked == true;
+        UpdateBar();
+    }
+
+    private void OnHeaderCheck(object sender, RoutedEventArgs e)
+    {
+        CertChecks.SetAll(_rows, HeaderCheck.IsChecked == true);   // only the rows that are shown
+        UpdateBar();
+    }
+
+    private void OnBarClear(object sender, RoutedEventArgs e) { ClearChecks(); UpdateBar(); }
+    private async void OnBarExport(object sender, RoutedEventArgs e) { var rows = CheckedRows(); if (rows.Count > 0) await ExportAsync(rows); }
+    private async void OnBarDelete(object sender, RoutedEventArgs e) { var rows = CheckedRows(); if (rows.Count > 0) await DeleteAsync(rows); }
+
     // ------------------------------------------------------------------ list: selection, context menu, keys
     private List<CertRow> Selected() => CertList.SelectedItems.OfType<CertRow>().ToList();
+
+    /// <summary>Context menu icon in the same colour as the matching button in the bulk action bar (blue = view/export, red = delete).</summary>
+    private static FontIcon MenuIcon(string glyph, string colorHex) => new() { Glyph = glyph, Foreground = new SolidColorBrush(ParseColor(colorHex)) };
 
     private void OnListRightTapped(object sender, RightTappedRoutedEventArgs e)
     {
@@ -288,11 +333,11 @@ public sealed partial class MainWindow : Window
         if (!CertList.SelectedItems.Contains(row)) { CertList.SelectedItems.Clear(); CertList.SelectedItems.Add(row); }
 
         var flyout = new MenuFlyout();
-        var show = new MenuFlyoutItem { Text = "Show certificate", Icon = new FontIcon { Glyph = "" } };
+        var show = new MenuFlyoutItem { Text = "Show certificate", Icon = MenuIcon("", "#2563EB") };
         show.Click += async (_, _) => await ShowDetailsAsync(Selected().FirstOrDefault());
-        var export = new MenuFlyoutItem { Text = "Export certificate...", Icon = new FontIcon { Glyph = "" } };
+        var export = new MenuFlyoutItem { Text = "Export certificate...", Icon = MenuIcon("", "#2563EB") };
         export.Click += async (_, _) => await ExportAsync();
-        var del = new MenuFlyoutItem { Text = "Delete", Icon = new FontIcon { Glyph = "" } };
+        var del = new MenuFlyoutItem { Text = "Delete", Icon = MenuIcon("", "#DC2626") };
         del.Click += async (_, _) => await DeleteAsync();
         flyout.Items.Add(show); flyout.Items.Add(export); flyout.Items.Add(new MenuFlyoutSeparator()); flyout.Items.Add(del);
         flyout.ShowAt((FrameworkElement)sender, e.GetPosition((UIElement)sender));
@@ -359,9 +404,9 @@ public sealed partial class MainWindow : Window
     private static string Describe(Exception ex)
         => !string.IsNullOrWhiteSpace(ex.Message) ? ex.Message : $"{ex.GetType().Name} (0x{ex.HResult:X8})";
 
-    private async Task ExportAsync()
+    private async Task ExportAsync(IReadOnlyList<CertRow>? rows = null)
     {
-        foreach (var row in Selected())
+        foreach (var row in rows ?? Selected())
         {
             try
             {
@@ -393,9 +438,9 @@ public sealed partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------ delete (connected server + failover server)
-    private async Task DeleteAsync()
+    private async Task DeleteAsync(List<CertRow>? rows = null)
     {
-        var sel = Selected();
+        var sel = rows ?? Selected();
         if (sel.Count == 0 || _busy) return;
 
         SetBusy(true);

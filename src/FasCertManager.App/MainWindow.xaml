@@ -69,25 +69,26 @@
                     <!-- column header -->
                     <Grid Padding="16,10" ColumnSpacing="12" Background="{ThemeResource LayerFillColorAltBrush}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="28"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/>
                             <ColumnDefinition Width="130"/><ColumnDefinition Width="150"/>
                         </Grid.ColumnDefinitions>
-                        <Button Tag="User" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                        <CheckBox x:Name="HeaderCheck" Click="OnHeaderCheck" MinWidth="0" Padding="0" VerticalAlignment="Center" ToolTipService.ToolTip="Select all shown certificates"/>
+                        <Button Grid.Column="1" Tag="User" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="User (UPN)" FontWeight="SemiBold"/><FontIcon x:Name="SortArrowUser" FontSize="10" Visibility="Collapsed"/></StackPanel>
                         </Button>
-                        <Button Grid.Column="1" Tag="Rule" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                        <Button Grid.Column="2" Tag="Rule" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Rule" FontWeight="SemiBold"/><FontIcon x:Name="SortArrowRule" FontSize="10" Visibility="Collapsed"/></StackPanel>
                         </Button>
-                        <Button Grid.Column="2" Tag="Definition" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                        <Button Grid.Column="3" Tag="Definition" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Certificate definition" FontWeight="SemiBold"/><FontIcon x:Name="SortArrowDefinition" FontSize="10" Visibility="Collapsed"/></StackPanel>
                         </Button>
-                        <Button Grid.Column="3" Tag="SecurityContext" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                        <Button Grid.Column="4" Tag="SecurityContext" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Security context" FontWeight="SemiBold"/><FontIcon x:Name="SortArrowSecurityContext" FontSize="10" Visibility="Collapsed"/></StackPanel>
                         </Button>
-                        <Button Grid.Column="4" Tag="Expiry" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                        <Button Grid.Column="5" Tag="Expiry" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Expires" FontWeight="SemiBold"/><FontIcon x:Name="SortArrowExpiry" FontSize="10" Visibility="Collapsed"/></StackPanel>
                         </Button>
-                        <Button Grid.Column="5" Tag="Serial" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
+                        <Button Grid.Column="6" Tag="Serial" Click="OnSortHeader" Padding="0,2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="Click to sort">
                             <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Serial" FontWeight="SemiBold"/><FontIcon x:Name="SortArrowSerial" FontSize="10" Visibility="Collapsed"/></StackPanel>
                         </Button>
                     </Grid>
@@ -105,15 +106,16 @@
                             <DataTemplate x:DataType="core:CertRow">
                                 <Grid ColumnSpacing="12" Padding="4,0">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/>
+                                        <ColumnDefinition Width="28"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/>
                                         <ColumnDefinition Width="130"/><ColumnDefinition Width="150"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Bind Upn}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind Rule}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="2" Text="{x:Bind Definition}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="{x:Bind SecurityContext}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="4" Text="{x:Bind Expiry}" VerticalAlignment="Center" Opacity="0.8"/>
-                                    <TextBlock Grid.Column="5" Text="{x:Bind Serial}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Opacity="0.8"/>
+                                    <CheckBox MinWidth="0" Padding="0" VerticalAlignment="Center" IsChecked="{x:Bind Checked, Mode=OneWay}" Click="OnRowCheck"/>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Upn}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Rule}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{x:Bind Definition}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{x:Bind SecurityContext}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Text="{x:Bind Expiry}" VerticalAlignment="Center" Opacity="0.8"/>
+                                    <TextBlock Grid.Column="6" Text="{x:Bind Serial}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Opacity="0.8"/>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -124,6 +126,27 @@
                         <TextBlock x:Name="EmptyText" Text="No certificates found" Opacity="0.6" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
+            </Border>
+
+            <!-- bulk action bar: only visible while at least one check box is ticked -->
+            <Border x:Name="SelectionBar" Grid.Row="3" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20" Padding="8,6"
+                    CornerRadius="12" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Border CornerRadius="6" Padding="9,3" Background="#222563EB" VerticalAlignment="Center">
+                        <TextBlock x:Name="BarCount" FontWeight="SemiBold" Text="0"/>
+                    </Border>
+                    <TextBlock Text="selected" Opacity="0.7" Margin="4,0,10,0" VerticalAlignment="Center"/>
+                    <Border Width="1" Height="24" Margin="0,0,6,0" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                    <Button x:Name="BarExport" Click="OnBarExport" Background="Transparent" BorderThickness="0" Padding="12,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" FontSize="14" Foreground="#2563EB"/><TextBlock Text="Export"/></StackPanel>
+                    </Button>
+                    <Button x:Name="BarDelete" Click="OnBarDelete" Background="Transparent" BorderThickness="0" Padding="12,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="#DC2626"/><TextBlock Text="Delete"/></StackPanel>
+                    </Button>
+                    <Button x:Name="BarClear" Click="OnBarClear" Background="Transparent" BorderThickness="0" Padding="10,6" ToolTipService.ToolTip="Clear selection">
+                        <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                    </Button>
+                </StackPanel>
             </Border>
 
             <Grid Grid.Row="4" ColumnSpacing="8">

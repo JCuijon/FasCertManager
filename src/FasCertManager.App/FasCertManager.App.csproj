@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- WinUI 3, unpackaged, self-contained (no MSIX, no Windows App SDK runtime install needed). Build on Windows. -->
+  <!-- WinUI 3 on .NET 10 and Windows App SDK 2.x, unpackaged, self-contained (no MSIX, no runtime install needed). Build on Windows. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>FasCertManager.App</RootNamespace>
     <AssemblyName>FasCertManager</AssemblyName>
@@ -18,7 +18,6 @@
     <SelfContained>true</SelfContained>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>12.0</LangVersion>
     <Version>2026.1217.1</Version>
     <Company>FAS Certificate Manager</Company>
     <Product>FAS Certificate Manager</Product>
@@ -27,8 +26,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.250108002" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
+    <!-- Windows App SDK 2.x uses semantic versions. Microsoft.Windows.SDK.BuildTools now comes in as a dependency of this package; do not pin an older one. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
   </ItemGroup>
 
   <ItemGroup>

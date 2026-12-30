@@ -1,6 +1,6 @@
 # FAS Certificate Manager
 
-A modern native desktop app (**WinUI 3 / .NET 8**) to view, export and delete the **user certificates** cached on
+A modern native desktop app (**WinUI 3 / .NET 10**) to view, export and delete the **user certificates** cached on
 **Citrix Federated Authentication Service (FAS)** servers. It calls the official Citrix FAS administration libraries
 directly (no PowerShell), with light/dark themes, a system tray mode and failover-aware deletion.
 
@@ -41,7 +41,12 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 - Live search box that filters on every column.
 - Click a column header to sort: first click ascending, second descending, third click turns sorting off. Empty values
   (for example a missing expiry date) always stay at the bottom.
-- Multi-select (Ctrl / Shift) for bulk actions.
+- Multi-select (Ctrl / Shift) for the context menu actions.
+- **Check boxes** in front of every row and a select-all box in the header. As soon as a box is ticked, a bar appears at
+  the bottom of the list with the number of ticked certificates and the buttons **Export**, **Delete** and **X** (clear).
+  Delete from the bar uses the same confirmation dialog as the context menu, including the typed confirmation for
+  more than 5 certificates. Right-clicking a row never ticks a box and never shows the bar. Searching and refreshing
+  untick everything; sorting keeps the ticks. Select-all ticks only the rows that are shown.
 - Configurable maximum number of certificates to load (default **5000**).
 
 **Refresh**
@@ -111,7 +116,8 @@ directly (no PowerShell), with light/dark themes, a system tray mode and failove
 
 ## Quick start
 
-1. Download the installer or the zip from the **Releases** page and run `FasCertManager.exe`.
+1. Download the installer (`FasCertManager-Setup-<version>.exe`) from the **Releases** page and run it, or download the zip,
+   extract it and run `FasCertManager.exe`.
 2. The app looks for the Citrix DLLs in this order:
    1. the path passed with `--fas-module`;
    2. the FAS install folder, `C:\Program Files\Citrix\Federated Authentication Service`;
@@ -141,6 +147,7 @@ The Citrix DLLs are **not** part of this repository or its releases because they
 | Show details | Double-click a row, press Enter, or right-click > *Show certificate* |
 | Export | Right-click > *Export certificate...* (works for several rows, one save dialog per certificate) |
 | Delete | Right-click > *Delete*, or press Delete. Confirm in the dialog |
+| Several at once | Tick the check boxes, then use *Export* or *Delete* in the bar at the bottom |
 | Open settings | Gear icon next to *Refresh*, or *Settings* in the tray menu |
 | Restart elevated | *Restart as administrator* in the banner |
 
@@ -204,7 +211,7 @@ Open the settings with the **gear icon** next to *Refresh*. Use *Back* in the si
 
 ## Building from source
 
-Requirements: Windows, the **.NET 8 SDK** (or newer) and the Citrix DLLs (FAS install folder, or a folder you point to).
+Requirements: Windows, the **.NET 10 SDK** (or newer) and the Citrix DLLs (FAS install folder, or a folder you point to).
 Visual Studio is not required.
 
 ```powershell
@@ -229,16 +236,21 @@ to compile-check the helper without the Citrix DLLs.
 
 ## Creating an installer
 
-The `dist\` folder is self-contained, so an installer only has to copy it. An [Inno Setup](https://jrsoftware.org/isinfo.php)
-script is the simplest option:
+`installer\FasCertManager.iss` is an [Inno Setup](https://jrsoftware.org/isinfo.php) script. It copies `dist\`, adds a Start menu
+entry (and an optional desktop shortcut), asks Windows to close a running copy (including one in the tray) before it
+upgrades, and registers an uninstaller. Settings and history in `%APPDATA%\FasCertManager` are kept on uninstall.
 
 ```powershell
 winget install JRSoftware.InnoSetup
-.\tools\Build.ps1
-iscc installer\FasCertManager.iss
+.\tools\Build.ps1 -Installer
 ```
 
-Build without `-Bundle` for anything you publish, so the Citrix DLLs are not included.
+The result is `installer-out\FasCertManager-Setup-<version>.exe`, with the version read from `FasCertManager.App.csproj`.
+A copy named `FasCertManager-Setup.exe` is made as well, so this link always points to the newest release:
+`https://github.com/OWNER/REPO/releases/latest/download/FasCertManager-Setup.exe`
+
+The Citrix DLLs are **not** put in the installer, even if `dist\FasModule` exists. Only `-Installer -Bundle` includes them,
+for private use inside your own organisation. Unsigned installers show a SmartScreen warning; sign the exe to avoid it.
 
 ---
 
@@ -300,7 +312,7 @@ Example `servers.json`:
 **Architecture**
 
 ```
-FasCertManager.exe                 WinUI 3 app (.NET 8, self-contained, x64)
+FasCertManager.exe                 WinUI 3 app (.NET 10, Windows App SDK 2.x, self-contained, x64)
    |  JSON lines over stdin/stdout
 Helper\FasCertManager.Helper.exe   hidden helper (.NET Framework 4.7.2, x64)
    |  calls the Citrix libraries directly (Citrix.Authentication.*.dll)
@@ -387,7 +399,8 @@ Citrix FAS server
 | `src\FasCertManager.Helper` | .NET Framework helper that calls the Citrix libraries |
 | `src\Shared` | JSON reader/writer and protocol shared by the app and the helper |
 | `tests\` | Unit checks, a fake helper and a Citrix API stub |
-| `tools\Build.ps1` | Builds the helper and the app into `dist\` |
+| `tools\Build.ps1` | Builds the helper and the app into `dist\` (and the installer with `-Installer`) |
+| `installer\FasCertManager.iss` | Inno Setup script for the installer |
 | `src\FasCertManager.App\Assets\FasCertManager.ico` | Multi-size application icon (16 to 256 px) |
 | `src\FasCertManager.App\Assets\FasCertManager-icon.png` | 1024 px version of the icon |
 | `README.md` | This file |
